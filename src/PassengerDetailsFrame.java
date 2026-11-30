@@ -21,12 +21,19 @@ public class PassengerDetailsFrame extends JFrame {
     private int visibleCount = 1;
     private int maxAllowed;
     private Flight flight;
+    private Flight returnFlight;   // null for one-way
     private JLabel totalPriceLabel;
     private JButton addPassengerBtn;
 
-    @SuppressWarnings("unchecked")
+    // One-way booking
     public PassengerDetailsFrame(Flight flight, int passengerCount) {
+        this(flight, null, passengerCount);
+    }
+
+    @SuppressWarnings("unchecked")
+    public PassengerDetailsFrame(Flight flight, Flight returnFlight, int passengerCount) {
         this.flight = flight;
+        this.returnFlight = returnFlight;
         this.maxAllowed = Math.min(Math.max(passengerCount, 1), 5);
 
         setTitle("Passenger Details - " + flight.getFlightNumber());
@@ -37,7 +44,8 @@ public class PassengerDetailsFrame extends JFrame {
         setContentPane(contentPane);
         contentPane.setLayout(null);
 
-        JLabel headerLabel = new JLabel("Enter Passenger Details (" + flight.getFrom() + " -> " + flight.getTo() + ")");
+        JLabel headerLabel = new JLabel("Enter Passenger Details (" + flight.getFrom() + " -> " + flight.getTo()
+                + (returnFlight != null ? " -> " + returnFlight.getTo() : "") + ")");
         headerLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         headerLabel.setBounds(25, 15, 450, 25);
         contentPane.add(headerLabel);
@@ -111,8 +119,17 @@ public class PassengerDetailsFrame extends JFrame {
         contentPane.add(finishBtn);
     }
 
+    // Price per passenger for the whole trip (both legs if return)
+    private double pricePerPassenger() {
+        double price = flight.getPrice();
+        if (returnFlight != null) {
+            price += returnFlight.getPrice();
+        }
+        return price;
+    }
+
     private void updateTotalPrice() {
-        double total = flight.getPrice() * visibleCount;
+        double total = pricePerPassenger() * visibleCount;
         totalPriceLabel.setText(String.format("Total Price: $%.2f", total));
     }
 
@@ -137,15 +154,23 @@ public class PassengerDetailsFrame extends JFrame {
             passengerSummaries.add((i + 1) + ". " + name + " (Age: " + age + ", " + gender + ")");
         }
 
-        double total = flight.getPrice() * visibleCount;
-        int bookingId = databaseHandler.saveFullBooking(flight.getFlightNumber(), namesOnly, agesOnly, gendersOnly, total);
+        // Save the outbound flight as one booking
+        double outTotal = flight.getPrice() * visibleCount;
+        int bookingId = databaseHandler.saveFullBooking(flight.getFlightNumber(), namesOnly, agesOnly, gendersOnly, outTotal);
 
-        showTicket(bookingId, passengerSummaries);
+        // Save the return flight as a second booking
+        int returnBookingId = -1;
+        if (returnFlight != null) {
+            double retTotal = returnFlight.getPrice() * visibleCount;
+            returnBookingId = databaseHandler.saveFullBooking(returnFlight.getFlightNumber(), namesOnly, agesOnly, gendersOnly, retTotal);
+        }
+
+        showTicket(bookingId, returnBookingId, passengerSummaries);
     }
 
 
-    private void showTicket(int bookingId, List<String> passengers) {
-        double total = flight.getPrice() * visibleCount;
+    private void showTicket(int bookingId, int returnBookingId, List<String> passengers) {
+        double total = pricePerPassenger() * visibleCount;
         StringBuilder sb = new StringBuilder();
         sb.append("============================================\n");
         sb.append("           E-TICKET / BOARDING PASS         \n");
@@ -155,6 +180,15 @@ public class PassengerDetailsFrame extends JFrame {
         sb.append("Route        : ").append(flight.getFrom()).append(" ---> ").append(flight.getTo()).append("\n");
         sb.append("Date         : ").append(flight.getDate()).append("\n");
         sb.append("Departure    : ").append(flight.getDepartTime()).append(" | Arrival: ").append(flight.getArriveTime()).append("\n");
+        if (returnFlight != null) {
+            sb.append("--------------------------------------------\n");
+            sb.append("RETURN FLIGHT\n");
+            sb.append("Booking ID   : ").append(returnBookingId > 0 ? returnBookingId : "CONFIRMED").append("\n");
+            sb.append("Flight       : ").append(returnFlight.getFlightNumber()).append("\n");
+            sb.append("Route        : ").append(returnFlight.getFrom()).append(" ---> ").append(returnFlight.getTo()).append("\n");
+            sb.append("Date         : ").append(returnFlight.getDate()).append("\n");
+            sb.append("Departure    : ").append(returnFlight.getDepartTime()).append(" | Arrival: ").append(returnFlight.getArriveTime()).append("\n");
+        }
         sb.append("--------------------------------------------\n");
         sb.append("Passengers:\n");
         for (String p : passengers) {

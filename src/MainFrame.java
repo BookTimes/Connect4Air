@@ -184,7 +184,23 @@ public class MainFrame extends JFrame {
                     JOptionPane.showMessageDialog(this, "No flights found for this route/date.");
                     return;
                 }
-                BookingFrame bf = new BookingFrame(outbound, count);
+
+                // Return trip: search the opposite direction on the return date
+                List<Flight> returns = null;
+                if (book_return.isSelected()) {
+                    LocalDate returnDate = LocalDate.parse(return_date_input.getText().trim());
+                    if (returnDate.isBefore(date)) {
+                        JOptionPane.showMessageDialog(this, "Return date cannot be before the departure date.");
+                        return;
+                    }
+                    returns = databaseHandler.pickFlights(toCode, fromCode, returnDate, count);
+                    if (returns.isEmpty()) {
+                        JOptionPane.showMessageDialog(this, "No return flights found for this date.");
+                        return;
+                    }
+                }
+
+                BookingFrame bf = new BookingFrame(outbound, returns, count);
                 bf.setVisible(true);
             } catch (DateTimeParseException ex) {
                 JOptionPane.showMessageDialog(this, "Please enter a valid date in YYYY-MM-DD format.");
@@ -215,9 +231,31 @@ public class MainFrame extends JFrame {
         panel.add(scrollPane);
 
         JButton refreshBtn = new JButton("Refresh Bookings");
-        refreshBtn.setBounds(265, 280, 170, 32);
+        refreshBtn.setBounds(170, 280, 170, 32);
         refreshBtn.addActionListener(e -> loadUserBookings());
         panel.add(refreshBtn);
+
+        JButton cancelBtn = new JButton("Cancel Booking");
+        cancelBtn.setBounds(360, 280, 170, 32);
+        cancelBtn.addActionListener(e -> {
+            int selectedRow = bookingsTable.getSelectedRow();
+            if (selectedRow == -1) {
+                JOptionPane.showMessageDialog(this, "Please select a booking to cancel.");
+                return;
+            }
+            int bookingId = (int) bookingsModel.getValueAt(selectedRow, 0);
+            int confirm = JOptionPane.showConfirmDialog(this,
+                "Cancel booking " + bookingId + "?", "Confirm Cancel", JOptionPane.YES_NO_OPTION);
+            if (confirm != JOptionPane.YES_OPTION) return;
+
+            if (databaseHandler.cancelBooking(bookingId)) {
+                JOptionPane.showMessageDialog(this, "Booking " + bookingId + " cancelled.");
+                loadUserBookings();
+            } else {
+                JOptionPane.showMessageDialog(this, "Could not cancel booking " + bookingId + ".");
+            }
+        });
+        panel.add(cancelBtn);
 
         return panel;
     }

@@ -149,6 +149,48 @@ public static List<Object[]> getBookingsByUser(int userId) {
 
 
 
+// Cancels a booking of the logged-in user and gives the seats back to the flight.
+public static boolean cancelBooking(int bookingId) {
+    String selectSql = "SELECT flight_number, p1_name, p2_name, p3_name, p4_name, p5_name " +
+                       "FROM bookings WHERE booking_id = ? AND user_id = ?";
+    String updateSql = "UPDATE flights SET seats_left = seats_left + ? WHERE flight_number = ?";
+    String deleteSql = "DELETE FROM bookings WHERE booking_id = ? AND user_id = ?";
+
+    try (PreparedStatement selectStmt = con.prepareStatement(selectSql)) {
+        selectStmt.setInt(1, bookingId);
+        selectStmt.setInt(2, User.userId);
+
+        try (ResultSet rs = selectStmt.executeQuery()) {
+            if (!rs.next()) return false;   // not found or not this user's booking
+
+            String flightNumber = rs.getString("flight_number");
+            int seats = 0;
+            for (int i = 1; i <= 5; i++) {
+                String pName = rs.getString("p" + i + "_name");
+                if (pName != null && !pName.trim().isEmpty()) {
+                    seats++;
+                }
+            }
+
+            try (PreparedStatement deleteStmt = con.prepareStatement(deleteSql)) {
+                deleteStmt.setInt(1, bookingId);
+                deleteStmt.setInt(2, User.userId);
+                if (deleteStmt.executeUpdate() == 0) return false;
+            }
+
+            try (PreparedStatement updateStmt = con.prepareStatement(updateSql)) {
+                updateStmt.setInt(1, seats);
+                updateStmt.setString(2, flightNumber);
+                updateStmt.executeUpdate();
+            }
+            return true;
+        }
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+    return false;
+}
+
 //     public static void main(String args[]){
 //         boolean i = login("Hiesh", "12345");
 //         System.out.println(i);
