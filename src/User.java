@@ -10,7 +10,7 @@ public class User {
 
     public boolean validateUser(){
         User.userId =  databaseHandler.login(this.name , this.pass);
-        return (userId == 1)? true : false;
+        return (userId == -1)? false : true;
     }
     
 }
