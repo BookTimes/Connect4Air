@@ -19,7 +19,7 @@ public class ViewBookingsFrame extends JFrame {
         setContentPane(contentPane);
         contentPane.setLayout(null);
 
-        JLabel titleLabel = new JLabel("Bookings for User ID: " + userId);
+        JLabel titleLabel = new JLabel("Bookings");
         titleLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
         titleLabel.setBounds(20, 15, 300, 25);
         contentPane.add(titleLabel);
@@ -46,29 +46,7 @@ public class ViewBookingsFrame extends JFrame {
         contentPane.add(scrollPane);
 
         JButton closeBtn = new JButton("Close");
-        closeBtn.setBounds(370, 290, 120, 35);
-
-        JButton cancelBtn = new JButton("Cancel Booking");
-        cancelBtn.setBounds(210, 290, 150, 35);
-        cancelBtn.addActionListener(e -> {
-            int selectedRow = bookingsTable.getSelectedRow();
-            if (selectedRow == -1) {
-                JOptionPane.showMessageDialog(contentPane, "Please select a booking to cancel.");
-                return;
-            }
-            int bookingId = (int) model.getValueAt(selectedRow, 0);
-            int confirm = JOptionPane.showConfirmDialog(contentPane,
-                "Cancel booking " + bookingId + "?", "Confirm Cancel", JOptionPane.YES_NO_OPTION);
-            if (confirm != JOptionPane.YES_OPTION) return;
-
-            if (databaseHandler.cancelBooking(bookingId)) {
-                model.removeRow(selectedRow);
-                JOptionPane.showMessageDialog(contentPane, "Booking " + bookingId + " cancelled.");
-            } else {
-                JOptionPane.showMessageDialog(contentPane, "Could not cancel booking " + bookingId + ".");
-            }
-        });
-        contentPane.add(cancelBtn);
+        closeBtn.setBounds(290, 290, 120, 35);
         closeBtn.addActionListener(e -> dispose());
         contentPane.add(closeBtn);
     }

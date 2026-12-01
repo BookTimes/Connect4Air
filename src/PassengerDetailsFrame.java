@@ -195,7 +195,7 @@ public class PassengerDetailsFrame extends JFrame {
             sb.append("  ").append(p).append("\n");
         }
         sb.append("--------------------------------------------\n");
-        sb.append(String.format("Total Paid   : $%.2f\n", total));
+        sb.append(String.format("Total Paid   : AED %.2f\n", total));
         sb.append("============================================\n");
 
         String ticketText = sb.toString();

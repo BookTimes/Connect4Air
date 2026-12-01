@@ -13,6 +13,11 @@ public class User {
         return (userId == -1)? false : true;
     }
     
+    public boolean register() {
+    	User.userId = databaseHandler.userRegisteration(this.name , this.pass);
+        return (userId == -1)? false : true;
+    }
+    
 }
 
 

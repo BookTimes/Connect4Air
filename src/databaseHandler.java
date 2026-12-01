@@ -135,7 +135,7 @@ public static List<Object[]> getBookingsByUser(int userId) {
                     rs.getString("from_code") + " -> " + rs.getString("to_code"),
                     rs.getDate("flight_date"),
                     String.join(", ", names),
-                    String.format("$%.2f", rs.getDouble("total_price"))
+                    String.format("AED %.2f", rs.getDouble("total_price"))
                 };
                 list.add(row);
             }
@@ -189,6 +189,53 @@ public static boolean cancelBooking(int bookingId) {
         e.printStackTrace();
     }
     return false;
+}
+public static int userRegisteration(String name , String pass) {
+	try (Statement st = con.createStatement()) {
+    	ResultSet rs = st.executeQuery("SELECT user_id FROM user WHERE name='" + name + "'");
+    	if (rs.next()) {
+    	    return -1;
+    	}
+    	String insertSql = "INSERT INTO user (name, password) VALUES (?, ?)";
+    	 try (PreparedStatement insertStmt = con.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
+             insertStmt.setString(1, name);
+             insertStmt.setString(2, pass);
+
+             int rowsAffected = insertStmt.executeUpdate();
+             if (rowsAffected > 0) {
+                 try (ResultSet generatedKeys = insertStmt.getGeneratedKeys()) {
+                     if (generatedKeys.next()) {
+                         return generatedKeys.getInt(1); // Returns the new user_id
+                     }
+                 }
+             }
+         }
+     } catch (Exception e) {
+         e.printStackTrace();
+         return -1;// Prints the exact SQL error to the console while debugging
+     }
+    	
+    
+	return -1;
+}
+
+public static List<String> getAvailableDates(String fromCode, String toCode) {
+    List<String> dates = new ArrayList<>();
+    String sql = "SELECT DISTINCT flight_date FROM flights WHERE from_code = ? AND to_code = ? AND seats_left > 0 ORDER BY flight_date ASC";
+
+    try (PreparedStatement pst = con.prepareStatement(sql)) {
+        pst.setString(1, fromCode);
+        pst.setString(2, toCode);
+
+        try (ResultSet rs = pst.executeQuery()) {
+            while (rs.next()) {
+                dates.add(rs.getString("flight_date"));
+            }
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+    return dates;
 }
 
 //     public static void main(String args[]){
